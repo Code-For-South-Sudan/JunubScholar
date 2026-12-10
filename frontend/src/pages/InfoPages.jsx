@@ -3,6 +3,18 @@ import { useEffect, useState } from 'react';
 import { authService } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
+const FIELD_MESSAGES = {
+  name: 'Enter your full name (2 to 120 characters).',
+  email: 'Enter a valid email address.',
+  password: 'Your password must be between 12 and 128 characters.',
+  termsAccepted: 'Please accept the Terms & Conditions and Privacy Policy.',
+};
+
+function friendlyError(requestError) {
+  const field = requestError.details?.[0]?.field;
+  return FIELD_MESSAGES[field] || requestError.message || 'We could not complete your request right now. Please try again.';
+}
+
 export function AboutPage() {
   return <section className="info-page"><div className="wrap info-wrap"><span className="eyebrow">About JunubScholar</span><h1>Education opens doors.<br /><em>Opportunity should be easier to find.</em></h1><p className="info-lead">JunubScholar helps students discover credible scholarship and education opportunities, understand the requirements, and organise their next steps.</p><div className="info-band"><span className="eyebrow">Our commitment</span><h2>Clear information.<br />A wider horizon.</h2><p>We are building a student-centred platform with South Sudanese learners in mind and a global view of education. Opportunity details should be clear, sources should be traceable, and students should be able to explore without first creating an account.</p></div><p className="info-small">JunubScholar is a project by Code for South Sudan.</p><Link className="button button--navy" to="/scholarships">Explore scholarships <span aria-hidden="true">→</span></Link></div></section>;
 }
@@ -41,7 +53,16 @@ export function AuthPage({ mode }) {
     try {
       if (registering) {
         await authService.register(body);
-        setRegistered(true);
+        try {
+          await signIn({ email: body.email, password: body.password });
+          navigate(returnTo, { replace: true });
+        } catch (signInError) {
+          if (signInError.status === 401) {
+            setRegistered(true);
+            return;
+          }
+          throw signInError;
+        }
         return;
       }
       await signIn(body);
@@ -49,12 +70,12 @@ export function AuthPage({ mode }) {
     } catch (requestError) {
       if (!registering && requestError.code === 'SESSION_CONFIRMATION_FAILED') setError(requestError.message);
       else if (!registering && requestError.status === 401) setError('Email or password is incorrect. Please try again or reset your password.');
-      else setError(requestError.message || 'We could not complete your request right now. Please try again.');
+      else setError(friendlyError(requestError));
     } finally {
       setBusy(false);
     }
   }
-  return <section className="auth-page"><div className="auth-card"><Link className="back-link" to="/">← Back to JunubScholar</Link><span className="eyebrow">Student account</span>{registered ? <><h1>Check your sign-in</h1><p>If you can sign in, your account is ready. If you already have an account, sign in or reset your password.</p><Link className="button button--navy auth-submit" to="/login">Continue to log in</Link></> : <><h1>{registering ? 'Create your account' : 'Welcome back'}</h1><p>{registering ? 'Create an account to save scholarships and organise your application journey.' : 'Log in to continue with your saved opportunities and applications.'}</p><form onSubmit={submit}>{registering && <label>Full name<input autoComplete="name" name="name" minLength={2} maxLength={120} required /></label>}<label>Email address<input autoComplete="email" name="email" type="email" maxLength={254} required /></label><label>Password<input autoComplete={registering ? 'new-password' : 'current-password'} name="password" type="password" minLength={registering ? 12 : 1} maxLength={128} required />{registering && <span className="field-help">Use at least 12 characters. A memorable passphrase works well.</span>}</label>{!registering && <Link className="auth-forgot" to="/forgot-password">Forgot your password?</Link>}{registering && <><label>Confirm password<input autoComplete="new-password" name="confirmPassword" type="password" minLength={12} maxLength={128} required /></label><label className="terms-check"><input type="checkbox" name="terms" required /> <span>I agree to the <Link to="/terms">Terms &amp; Conditions</Link> and <Link to="/privacy">Privacy Policy</Link>.</span></label></>}{error && <p className="form-error" role="alert">{error}</p>}<button className="button button--navy auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : registering ? 'Create account' : 'Log in'}</button></form><p className="auth-switch">{registering ? 'Already have an account?' : 'New to JunubScholar?'} <Link to={registering ? '/login' : '/register'}>{registering ? 'Log in' : 'Create an account'}</Link></p></>}</div></section>;
+  return <section className="auth-page"><div className="auth-card"><Link className="back-link" to="/">← Back to JunubScholar</Link><span className="eyebrow">Student account</span>{registered ? <><h1>Almost there</h1><p>We couldn’t sign you in automatically. If this is a new account, try logging in. If you already had an account with this email, use your existing password or reset it.</p><Link className="button button--navy auth-submit" to="/login">Continue to log in</Link></> : <><h1>{registering ? 'Create your account' : 'Welcome back'}</h1><p>{registering ? 'Create an account to save scholarships and organise your application journey.' : 'Log in to continue with your saved opportunities and applications.'}</p><form onSubmit={submit}>{registering && <label>Full name<input autoComplete="name" name="name" minLength={2} maxLength={120} required /></label>}<label>Email address<input autoComplete="email" name="email" type="email" maxLength={254} required /></label><label>Password<input autoComplete={registering ? 'new-password' : 'current-password'} name="password" type="password" minLength={registering ? 12 : 1} maxLength={128} required />{registering && <span className="field-help">Use at least 12 characters. A memorable passphrase works well.</span>}</label>{!registering && <Link className="auth-forgot" to="/forgot-password">Forgot your password?</Link>}{registering && <><label>Confirm password<input autoComplete="new-password" name="confirmPassword" type="password" minLength={12} maxLength={128} required /></label><label className="terms-check"><input type="checkbox" name="terms" required /> <span>I agree to the <Link to="/terms">Terms &amp; Conditions</Link> and <Link to="/privacy">Privacy Policy</Link>.</span></label></>}{error && <p className="form-error" role="alert">{error}</p>}<button className="button button--navy auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : registering ? 'Create account' : 'Log in'}</button></form><p className="auth-switch">{registering ? 'Already have an account?' : 'New to JunubScholar?'} <Link to={registering ? '/login' : '/register'}>{registering ? 'Log in' : 'Create an account'}</Link></p></>}</div></section>;
 }
 
 export function PasswordRecoveryPage({ reset = false }) {

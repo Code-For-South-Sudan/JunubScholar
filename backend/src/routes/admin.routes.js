@@ -18,7 +18,7 @@ const mediaUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize
 const mediaUploadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many uploads. Please wait a little before trying again.' } });
 const acceptedMediaTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']);
 const mediaBucket = () => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'scholarshipMedia' });
-const adminLoginLimiter = rateLimit({ windowMs: env.authRateLimitWindowMs, limit: env.authRateLimitMax, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many attempts. Wait a little and try again.' } });
+const adminLoginLimiter = rateLimit({ windowMs: env.authRateLimitWindowMs, limit: env.authRateLimitMax, skipSuccessfulRequests: true, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many attempts. Wait a little and try again.' } });
 
 adminRouter.post('/login', adminLoginLimiter, async (req, res) => {
   res.set('Cache-Control', 'no-store');

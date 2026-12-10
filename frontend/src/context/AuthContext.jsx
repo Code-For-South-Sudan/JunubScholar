@@ -29,13 +29,21 @@ export function AuthProvider({ children }) {
       : await authService.login(credentials);
     let confirmed;
     try { confirmed = await authService.current(); }
-    catch {
-      const error = new Error('Sign-in could not be confirmed. Please check your connection and try again.');
+    catch (cause) {
+      const error = new Error(cause?.status === 401
+        ? 'Your credentials were accepted, but the browser could not confirm the session. Check the API origin and cookie settings.'
+        : cause?.message || 'Sign-in could not be confirmed. Please check your connection and try again.');
       error.code = 'SESSION_CONFIRMATION_FAILED';
+      error.status = cause?.status;
+      error.cause = cause;
       throw error;
     }
     const account = confirmed?.user || response?.user || null;
-    if (!account) throw new Error('We could not confirm your sign-in. Please try again.');
+    if (!account) {
+      const error = new Error('The login response did not include account details. Check that the frontend and API versions match.');
+      error.code = 'INVALID_AUTH_RESPONSE';
+      throw error;
+    }
     if (administrator && String(account.role).toLowerCase() !== 'admin') {
       setUser(null);
       throw new Error('This account does not have administrator access.');

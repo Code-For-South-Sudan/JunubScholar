@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { scholarshipService } from '../services/api.js';
 import { OpportunityCard } from '../components/OpportunityCard.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const steps = [
   ['01', 'Discover opportunities', 'Explore scholarships and education opportunities from around the world.'],
@@ -12,13 +13,14 @@ const steps = [
 
 export function HomePage() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [featured, setFeatured] = useState([]);
   const [status, setStatus] = useState('loading');
   const [term, setTerm] = useState('');
   const [destination, setDestination] = useState('');
   const [studyLevel, setStudyLevel] = useState('');
   useEffect(() => {
-    scholarshipService.list({ featured: true, limit: 3 })
+    scholarshipService.list({ limit: 3 })
       .then((items) => { setFeatured(items.slice(0, 3)); setStatus(items.length ? 'ready' : 'empty'); })
       .catch(() => setStatus('unavailable'));
   }, []);
@@ -41,7 +43,7 @@ export function HomePage() {
           <p className="hero-kicker"><span /> A brighter path starts here</p>
           <h1>Your Gateway to<br /><em>Global Education</em></h1>
           <p className="hero-copy">Discover scholarships and education opportunities around the world. Find the details, plan your next steps, and move toward the future you want.</p>
-          <div className="hero-actions"><Link className="button button--gold" to="/scholarships">Explore scholarships <span aria-hidden="true">↗</span></Link><Link className="button button--outline-light" to="/register">Create a free account</Link></div>
+          <div className="hero-actions"><Link className="button button--gold" to="/scholarships">Explore scholarships <span aria-hidden="true">↗</span></Link>{!authLoading && !user && <Link className="button button--outline-light" to="/register">Create a free account</Link>}</div>
           <div className="hero-note"><span className="note-line" /> Built with South Sudanese students in mind, open to opportunity worldwide.</div>
         </div>
         <div className="hero-index" aria-hidden="true"><span>01</span><span className="index-rule" /><span>04</span></div>

@@ -26,6 +26,12 @@ export async function apiRequest(path, options = {}) {
     error.status = response.status;
     throw error;
   }
+  if (response.status !== 204 && body === null) {
+    const error = new Error('The server returned an unreadable response. Please try again.');
+    error.status = response.status;
+    error.code = 'INVALID_API_RESPONSE';
+    throw error;
+  }
   return body;
 }
 

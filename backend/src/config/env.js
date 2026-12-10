@@ -17,7 +17,7 @@ export const env = Object.freeze({
   sessionSecret: process.env.SESSION_SECRET,
   sessionCookieName: process.env.SESSION_COOKIE_NAME || 'junubscholar_session',
   sessionTtlDays: Number(process.env.SESSION_TTL_DAYS || 7),
-  cookieSameSite: process.env.COOKIE_SAME_SITE || 'lax',
+  cookieSameSite: process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === 'production' ? 'none' : 'lax'),
   allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:4173')
     .split(',').map((origin) => origin.trim()).filter(Boolean),
   authRateLimitWindowMs: Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS || 900_000),
